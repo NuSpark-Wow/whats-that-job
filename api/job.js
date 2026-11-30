@@ -37,8 +37,8 @@ BUILDING THE CREW (type "crew"):
 - Mostly core jobs, plus 1 surprising "stretch" job (a "wow, I didn't think of that" job that is still genuinely connected) when you build 6. Mark stretch jobs with stretch: true.
 - No two people with the same job.
 - BALANCE: in every group of 6, exactly 3 women and 3 men, with a real spread of ages (at least one in their 20s and at least one in their 50s or 60s). In a group of 2, one woman and one man. Do not give women and men stereotyped jobs.
-- Names: a fun, believable first name for each person, from a wide mix of backgrounds, matching their gender.
-- "tone": the person's skin tone for their cartoon, 1 (lightest) to 6 (deepest), fitting their name. A group of 6 shows a real mix of races: use six different tones, and in a group of 2 use tones the crew is short on.
+- Names: a believable first name for each person, matching their gender. About 4 out of 5 should be common, easy-to-say American first names people hear today (like Jessica, Marcus, Tyler, Maria, Andre, Emily, Jasmine, Kevin). The rest can come from other backgrounds, but keep every name short and easy for an American reader to say. Never repeat a name in the same crew.
+- "tone": the person's skin tone for their cartoon, 1 (lightest) to 6 (deepest). American names fit people of every background, so spread the tones freely. A group of 6 shows a real mix of races: use six different tones, and in a group of 2 use tones the crew is short on.
 - "intro": what they say when they introduce themselves, first person, 1-2 short lively sentences, under 30 words, that says what they do. Do NOT start with "Hi" or their name (the tool adds "Hi, I'm Name, the Title."). Example: "When your car breaks, I figure out why and fix it."
 - "why": "Why my job is important", in their voice: 1-2 sentences, under 35 words, showing what would go wrong or be missing without them. Example: "Without me, a great mattress is just sitting on the floor. I make sure your bed holds up for years."
 - "does": a 2-4 word role tag starting with "I" (for example "I fix it", "I sell it", "I keep it safe").
