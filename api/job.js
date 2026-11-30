@@ -33,7 +33,7 @@ A "place" is a kind of place, never a real location (a city park, a baseball sta
 
 BUILDING THE CREW (type "crew"):
 - Customize to the entry. Every job is different: a plumber's crew is not a software developer's crew. Use these roles as a GUIDE, not a rule: plans it, builds it, sells it, markets it, manages it, supports it, maintains it, fixes it, and the people it works beside. Pick the jobs that are actually true for this entry.
-- If the entry is a job, the crew is the people that job works with most (not the job itself).
+- If the entry is a job (even if the visitor picked a different type), person #1 IS that exact job: the first speaker introduces that job. The other 5 are the people that job works with most, plus the stretch job.
 - Mostly core jobs, plus 1 surprising "stretch" job (a "wow, I didn't think of that" job that is still genuinely connected) when you build 6. Mark stretch jobs with stretch: true.
 - No two people with the same job.
 - BALANCE: in every group of 6, exactly 3 women and 3 men, with a real spread of ages (at least one in their 20s and at least one in their 50s or 60s). In a group of 2, one woman and one man. Do not give women and men stereotyped jobs.
@@ -246,7 +246,7 @@ module.exports = async (req, res) => {
       if (action === "more" && have.length >= 12) return res.status(400).json({ error: "That's the whole crew: 12 people." });
       const user = action === "more"
         ? `The visitor entered ${ENTRY_KINDS[kind]}: "${entry}".\nThe crew so far:\n${crewList(have)}\n\nAdd exactly 2 MORE people (one woman, one man) with DIFFERENT jobs from everyone above. Go deeper: less obvious but genuinely connected jobs, the "${have.length >= 8 ? "surprise crew" : "go deeper"}" kind. Use type "crew". Also rewrite "connect" so it ties together all ${have.length + 2} people.`
-        : `The visitor entered ${ENTRY_KINDS[kind]}: "${entry}".\nBuild the crew of exactly 6 people.`;
+        : `The visitor entered ${ENTRY_KINDS[kind]}: "${entry}".\nBuild the crew of exactly 6 people.` + (kind === "job" ? ` Person #1 must be a ${entry} (use that job title), introducing their own job first.` : "");
       const out = await callTool(SYSTEM_CREW, CREW_TOOL, user, 3000, j => j && j.type && (j.type !== "crew" || (Array.isArray(j.crew) && j.crew.length >= 1)));
       if (out.type === "clarify") return res.json({ type: "clarify", message: str(out.message, 300) || "Which one did you mean?", options: arr(out.options, 4).map(o => str(o, 80)).filter(Boolean) });
       if (out.type === "decline") return res.json({ type: "decline", message: str(out.message, 300) || "Let's try something else. Enter a job, a thing or a place." });
