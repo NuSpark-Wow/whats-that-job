@@ -40,6 +40,7 @@ BUILDING THE CREW (type "crew"):
 - Names: a fun, believable first name for each person, from a wide mix of backgrounds, matching their gender.
 - "tone": the person's skin tone for their cartoon, 1 (lightest) to 6 (deepest), fitting their name. A group of 6 shows a real mix of races: use six different tones, and in a group of 2 use tones the crew is short on.
 - "intro": what they say when they introduce themselves, first person, 1-2 short lively sentences, under 30 words, that says what they do. Do NOT start with "Hi" or their name (the tool adds "Hi, I'm Name, the Title."). Example: "When your car breaks, I figure out why and fix it."
+- "why": "Why my job is important", in their voice: 1-2 sentences, under 35 words, showing what would go wrong or be missing without them. Example: "Without me, a great mattress is just sitting on the floor. I make sure your bed holds up for years."
 - "does": a 2-4 word role tag starting with "I" (for example "I fix it", "I sell it", "I keep it safe").
 - "title": the real job title, Title Case, 1-4 words.
 - "setting": where they work, one of: ${SETTINGS.join(", ")}.
@@ -86,10 +87,10 @@ const CREW_TOOL = {
     crew: { type: "array", items: { type: "object", properties: {
       name: { type: "string" }, gender: { type: "string", enum: ["female", "male"] },
       age: { type: "string", enum: ["20s", "30s", "40s", "50s", "60s"] },
-      title: { type: "string" }, does: { type: "string" }, intro: { type: "string" },
+      title: { type: "string" }, does: { type: "string" }, intro: { type: "string" }, why: { type: "string" },
       setting: { type: "string", enum: SETTINGS }, outfit: { type: "string", enum: OUTFITS }, headwear: { type: "string", enum: HEADWEAR },
       stretch: { type: "boolean" }, tone: { type: "integer", minimum: 1, maximum: 6 }
-    }, required: ["name", "gender", "tone", "age", "title", "does", "intro", "setting", "outfit", "headwear"] } }
+    }, required: ["name", "gender", "tone", "why", "age", "title", "does", "intro", "setting", "outfit", "headwear"] } }
   }, required: ["type"] }
 };
 const PERSON_TOOL = {
@@ -104,6 +105,50 @@ const PERSON_TOOL = {
     words: { type: "array", items: { type: "object", properties: { term: { type: "string" }, meaning: { type: "string" } } } }
   }, required: ["how", "next", "support", "love", "tough", "tools", "software", "ai", "future", "words"] }
 };
+const SYSTEM_ITEM = `You explain one tool or piece of software used in a real job, for "What's That Job?". Write in plain, friendly English. "what" is in the third person; "how" is in the worker's own first-person voice.
+- "what": What it is and what it does, 45-80 words.
+- "how": How I use it in my job, first person, 45-80 words, specific to this job.
+- "tip": One pro tip from someone who uses it every day, 1-2 sentences.
+- "related": 2-3 related terms, each with a plain-English "meaning".
+- "image_query": a short Google Images search (3-7 words) that would find a clear, typical photo of this exact tool or software in use (for software, a screen or someone using it). Generic: no brand names unless the item itself is a named product.
+
+${RULES}
+
+Always respond by calling the give_item tool.`;
+const ITEM_TOOL = {
+  name: "give_item", description: "Deliver the details.",
+  input_schema: { type: "object", properties: {
+    what: { type: "string" }, how: { type: "string" }, tip: { type: "string" },
+    related: { type: "array", items: { type: "object", properties: { term: { type: "string" }, meaning: { type: "string" } } } },
+    image_query: { type: "string" }
+  }, required: ["what", "how", "tip", "image_query"] }
+};
+
+// Example pictures come from Google Images through Serper (env SERPER_API_KEY). Returns a few choices; the page shows the first that loads.
+async function findImages(q) {
+  const key = process.env.SERPER_API_KEY;
+  if (!key || !q) return [];
+  try {
+    const r = await fetch("https://google.serper.dev/images", {
+      method: "POST", headers: { "X-API-KEY": key, "content-type": "application/json" },
+      body: JSON.stringify({ q, num: 10, gl: "us", hl: "en" })
+    });
+    if (!r.ok) return [];
+    const d = await r.json();
+    const out = [];
+    for (const im of (d.images || [])) {
+      const url = String(im.imageUrl || "");
+      if (!/^https:\/\//i.test(url) || /\.svg(\?|$)/i.test(url)) continue;
+      if (im.imageWidth && im.imageWidth < 200) continue;
+      let source = String(im.source || im.domain || "");
+      try { if (!source) source = new URL(im.link || url).hostname.replace(/^www\./, ""); } catch (e) {}
+      out.push({ url, source: str(source, 60) || "the web", link: /^https?:\/\//i.test(im.link || "") ? im.link : url });
+      if (out.length >= 5) break;
+    }
+    return out;
+  } catch (e) { return []; }
+}
+
 const ASK_TOOL = {
   name: "give_answer", description: "Deliver the answer.",
   input_schema: { type: "object", properties: { who: { type: "string" }, answer: { type: "string" }, clarify: { type: "boolean" } }, required: ["who", "answer"] }
@@ -144,7 +189,7 @@ async function callTool(system, tool, user, maxTokens, check) {
 function cleanPerson(p) {
   return {
     name: str(p.name, 30), gender: p.gender === "male" ? "male" : "female", age: pick(p.age, ["20s", "30s", "40s", "50s", "60s"], "40s"),
-    title: str(p.title, 50), does: str(p.does, 40), intro: noMoney(str(p.intro, 260)),
+    title: str(p.title, 50), does: str(p.does, 40), intro: noMoney(str(p.intro, 260)), why: noMoney(str(p.why, 300)),
     setting: pick(p.setting, SETTINGS, "office"), outfit: pick(p.outfit, OUTFITS, "polo"), headwear: pick(p.headwear, HEADWEAR, "none"),
     stretch: !!p.stretch, tone: Math.min(6, Math.max(1, parseInt(p.tone, 10) || 3))
   };
@@ -181,7 +226,7 @@ function overLimit(req) {
 
 // ---------- the endpoint ----------
 module.exports = async (req, res) => {
-  if (req.method === "GET") return res.json({ ok: true, tool: "whats-that-job", api_key_set: !!process.env.ANTHROPIC_API_KEY, model: MODEL });
+  if (req.method === "GET") return res.json({ ok: true, tool: "whats-that-job", api_key_set: !!process.env.ANTHROPIC_API_KEY, serper_key_set: !!process.env.SERPER_API_KEY, model: MODEL });
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   if (!allowedRequest(req)) return res.status(403).json({ error: "This tool only works on NuSpark websites." });
   if (!(await require("./_lwgate")(req, res, "whats-that-job"))) return;
@@ -230,12 +275,29 @@ module.exports = async (req, res) => {
       });
     }
 
+    if (action === "item") {
+      const p = cleanPerson(b.person || {});
+      const item = str(b.item, 200), itemKind = b.itemKind === "software" ? "software" : "tool";
+      if (!item || !p.title) return res.status(400).json({ error: "Missing item." });
+      const user = `The visitor entered ${ENTRY_KINDS[kind]}: "${entry}".\nThe worker: ${p.name}, the ${p.title}.\nExplain this ${itemKind} they use: "${item}".`;
+      const r = await callTool(SYSTEM_ITEM, ITEM_TOOL, user, 1400, j => j && j.what && j.how);
+      const images = await findImages(str(r.image_query, 100) || (item + " " + p.title));
+      return res.json({
+        what: noMoney(str(r.what, 900)), how: noMoney(str(r.how, 900)), tip: noMoney(str(r.tip, 400)),
+        related: arr(r.related, 3).map(x => ({ term: str(x && x.term, 60), meaning: str(x && x.meaning, 300) })).filter(x => x.term && x.meaning),
+        images
+      });
+    }
+
     if (action === "ask") {
       const q = str(b.question, 500);
       if (!q) return res.status(400).json({ error: "Type a question first." });
       const crew = arr(b.crew, 12).map(cleanPerson);
       const hist = arr(b.history, 8).map(h => (h.role === "user" ? "Visitor: " : "Crew: ") + str(h.text, 600)).join("\n");
-      const user = `The visitor entered ${ENTRY_KINDS[kind]}: "${entry}".\nThe crew:\n${crewList(crew)}\n${hist ? "\nEarlier in this chat:\n" + hist + "\n" : ""}\nVisitor's question: ${q}`;
+      const to = b.to ? cleanPerson(b.to) : null;
+      const user = `The visitor entered ${ENTRY_KINDS[kind]}: "${entry}".\nThe crew:\n${crewList(crew)}\n${hist ? "\nEarlier in this chat:\n" + hist + "\n" : ""}` +
+        (to ? `\nThe visitor is asking ${to.name}, the ${to.title} (${to.age}), directly. Answer ONLY as ${to.name}, in their own friendly first-person voice, about their own job. Set "who" to "${to.name}".\n` : "") +
+        `\nVisitor's question: ${q}`;
       const r = await callTool(SYSTEM_ASK, ASK_TOOL, user, 1200, j => j && j.answer);
       return res.json({ who: str(r.who, 60) || "The Crew", answer: noMoney(str(r.answer, 1400)), clarify: !!r.clarify });
     }
