@@ -378,7 +378,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px}
         <button class="btn gold" id="goBtn" type="button">Meet the Crew</button>
       </div>
       <div class="lenRow">Report length
-        <span class="seg" id="lenSeg"><button type="button" data-len="standard">Standard</button><button type="button" data-len="double" class="on">Double</button></span>
+        <span class="seg" id="lenSeg"><button type="button" data-len="standard" class="on">Standard</button><button type="button" data-len="double">Double</button></span>
       </div>
       <div id="entryMsg"></div>
     </div>
@@ -710,7 +710,7 @@ function assignVoices(list){
 /* =====================================================================
    STATE
    ===================================================================== */
-var S = { kind:'thing', entry:'', label:'', crew:[], connect:'', reports:{}, len:'double', cur:-1, busy:false, history:[], moreCount:0, run:0 };
+var S = { kind:'thing', entry:'', label:'', crew:[], connect:'', reports:{}, len:'standard', cur:-1, busy:false, history:[], moreCount:0, run:0 };
 
 /* =====================================================================
    VOICE ENGINE (one shared player, works on phones too)
@@ -1174,7 +1174,7 @@ function scrollTo(el){ if(!el) return; try{ el.scrollIntoView({behavior:'smooth'
 try{ new ResizeObserver(function(){ postHeight(); }).observe(document.body); }catch(e){ setInterval(postHeight,1500); }
 window.addEventListener('resize',postHeight);
 
-renderBanner(); renderKinds(); setLen('double'); paintCtrl(); postHeight();
+renderBanner(); renderKinds(); setLen('standard'); paintCtrl(); postHeight();
 })();
 </script>
 </body>
